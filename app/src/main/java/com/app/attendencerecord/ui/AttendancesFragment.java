@@ -2,13 +2,17 @@ package com.app.attendencerecord.ui;
 
 import android.app.DatePickerDialog;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -29,6 +33,9 @@ import com.app.attendencerecord.model.Visitor;
 import com.app.attendencerecord.util.BitacoraWordExporter;
 import com.app.attendencerecord.util.PhotoUtil;
 import com.app.attendencerecord.util.SessionManager;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.textfield.TextInputLayout;
 import com.journeyapps.barcodescanner.ScanContract;
 import com.journeyapps.barcodescanner.ScanOptions;
 
@@ -115,7 +122,10 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
 
     private void pickDate() {
         Calendar cal = Calendar.getInstance();
-        try { cal.setTime(dateFmt.parse(selectedDate)); } catch (Exception ignored) {}
+        try {
+            cal.setTime(dateFmt.parse(selectedDate));
+        } catch (Exception ignored) {
+        }
         new DatePickerDialog(requireContext(), (view, y, m, d) -> {
             selectedDate = String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d);
             reload();
@@ -124,25 +134,16 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
 
     @Override
     public void onCheckout(Attendance a) {
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Registrar salida")
-                .setMessage("¿Registrar la salida de " + a.visitorName + "?")
-                .setPositiveButton("Confirmar", (d, w) -> {
-                    attendanceDao.checkOut(a.id, session.getUserId());
-                    reload();
-                })
-                .setNegativeButton("Cancelar", null)
-                .show();
+        new AlertDialog.Builder(requireContext()).setTitle("Registrar salida").setMessage("¿Registrar la salida de " + a.visitorName + "?").setPositiveButton("Confirmar", (d, w) -> {
+            attendanceDao.checkOut(a.id, session.getUserId());
+            reload();
+        }).setNegativeButton("Cancelar", null).show();
     }
 
     // ---------- Escáner QR ----------
 
     private void startScan() {
-        ScanOptions opts = new ScanOptions()
-                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt("Apunta al QR del visitante")
-                .setBeepEnabled(true)
-                .setBarcodeImageEnabled(false);
+        ScanOptions opts = new ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Apunta al QR del visitante").setBeepEnabled(true).setBarcodeImageEnabled(false);
         scanLauncher.launch(opts);
     }
 
@@ -163,17 +164,15 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
         et.setSingleLine(true);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
 
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle("Agregar asistencia")
-                .setView(et, pad, pad / 2, pad, 0)
-                .setPositiveButton("Buscar", null)
-                .setNegativeButton("Cancelar", null)
-                .create();
+        AlertDialog dialog = new AlertDialog.Builder(requireContext()).setTitle("Agregar asistencia").setView(et, pad, pad / 2, pad, 0).setPositiveButton("Buscar", null).setNegativeButton("Cancelar", null).create();
         dialog.show();
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x -> {
             String text = et.getText().toString().trim();
-            if (text.isEmpty()) { et.setError("Escribe algo para buscar"); return; }
+            if (text.isEmpty()) {
+                et.setError("Escribe algo para buscar");
+                return;
+            }
             dialog.dismiss();
             searchManual(text);
         });
@@ -197,25 +196,160 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
             Visitor v = found.get(i);
             labels[i] = v.name + (v.phone != null && !v.phone.isEmpty() ? "  ·  " + v.phone : "");
         }
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Selecciona al visitante")
-                .setItems(labels, (d, which) -> register(found.get(which), false))
-                .setNegativeButton("Cancelar", null)
-                .show();
+        new AlertDialog.Builder(requireContext()).setTitle("Selecciona al visitante").setItems(labels, (d, which) -> register(found.get(which), false)).setNegativeButton("Cancelar", null).show();
     }
 
+
     private void register(Visitor v, boolean fromScan) {
+
         if (!v.isActive()) {
             showMessage("Visitante dado de baja", v.name + " está inactivo y no puede registrar asistencia.", fromScan);
             return;
         }
+
         try {
-            AttendanceDao.Result r = attendanceDao.toggle(v.id, session.getUserId());
-            reload();
-            showResult(v, r.isCheckIn, r.time, fromScan);
+            if (attendanceDao.hasOpenToday(v.id)) {
+
+                // SALIDA
+                AttendanceDao.Result r = attendanceDao.checkOutVisitor(v.id, session.getUserId());
+
+                if (r == null) {
+                    Toast.makeText(requireContext(), "No se pudo registrar la salida.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+
+                reload();
+
+                // El último argumento debe ser false: es una salida.
+                showCard(v, fromScan, r.time, false, false);
+
+            } else {
+
+                // ENTRADA: mostrar formulario.
+                showCard(v, fromScan, null, true, true);
+            }
+
         } catch (Exception e) {
             Toast.makeText(requireContext(), "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
+    }
+
+    /**
+     * Tarjeta de resultado.
+     * showForm = true  → formulario de entrada (motivo, observaciones) y botón "Registrar entrada".
+     * showForm = false → resultado ya registrado; isCheckIn indica si fue entrada o salida.
+     */
+    private void showCard(Visitor v, boolean fromScan, String time, boolean showForm, boolean isCheckIn) {
+        View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_attendance_result, null);
+        AlertDialog dialog = new AlertDialog.Builder(requireContext()).setView(view).create();
+
+        // Foto y nombre
+        ((TextView) view.findViewById(R.id.tvVisitorName)).setText(v.name);
+        ImageView iv = view.findViewById(R.id.ivResultPhoto);
+        Bitmap bmp = PhotoUtil.load(v.photoPath, 192);
+        if (bmp != null) iv.setImageBitmap(bmp);
+
+        String type = v.visitorTypeName != null ? v.visitorTypeName : "Sin tipo";
+        ((TextView) view.findViewById(R.id.tvVisitorType)).setText(type);
+
+        if (showForm) {
+            bindForm(view, dialog, v, fromScan, type);
+        } else {
+            bindResult(view, dialog, fromScan, time, type, isCheckIn);
+        }
+
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+    }
+
+    /**
+     * Estado 1: formulario de entrada.
+     */
+    private void bindForm(View view, AlertDialog dialog, Visitor v, boolean fromScan, String type) {
+        dialog.setCanceledOnTouchOutside(false);   // evita perder lo escrito por un toque fuera
+
+        setBadge(view, "REGISTRAR ENTRADA", "#E6F2ED", "#006341");
+        ((TextView) view.findViewById(R.id.tvResultDetail)).setText("Completa los datos de la visita");
+
+        view.findViewById(R.id.layoutForm).setVisibility(View.VISIBLE);
+        view.findViewById(R.id.btnScanNext).setVisibility(View.GONE);
+
+        MaterialButton btnConfirm = view.findViewById(R.id.btnConfirm);
+        MaterialButton btnClose = view.findViewById(R.id.btnClose);
+        btnConfirm.setVisibility(View.VISIBLE);
+        btnClose.setText("Cancelar");
+        btnClose.setOnClickListener(x -> dialog.dismiss());
+
+        TextInputLayout tilMotivo = view.findViewById(R.id.tilMotivo);
+        EditText etMotivo = view.findViewById(R.id.etMotivo);
+        EditText etObs = view.findViewById(R.id.etObs);
+
+        btnConfirm.setOnClickListener(x -> {
+            String motivo = etMotivo.getText().toString().trim();
+            String obs = etObs.getText().toString().trim();
+
+            if (motivo.isEmpty()) {
+                tilMotivo.setError("Escribe el motivo de la visita");
+                return;
+            }
+            tilMotivo.setError(null);
+
+            try {
+                AttendanceDao.Result r = attendanceDao.checkIn(v.id, session.getUserId(), motivo, obs.isEmpty() ? null : obs);   // observaciones puede ser null
+                if (r == null) {
+                    Toast.makeText(requireContext(), "Este visitante ya tiene una entrada abierta hoy", Toast.LENGTH_LONG).show();
+                    dialog.dismiss();
+                    reload();
+                    return;
+                }
+                reload();
+                // La misma tarjeta pasa a mostrar el resultado
+                view.findViewById(R.id.layoutForm).setVisibility(View.GONE);
+                btnConfirm.setVisibility(View.GONE);
+                bindResult(view, dialog, fromScan, r.time, type, true);
+            } catch (Exception e) {
+                Toast.makeText(requireContext(), "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    /**
+     * Estado 2: entrada o salida ya registrada (sin formulario).
+     */
+    private void bindResult(View view, AlertDialog dialog, boolean fromScan, String time, String type, boolean isCheckIn) {
+        dialog.setCanceledOnTouchOutside(true);
+        view.findViewById(R.id.layoutForm).setVisibility(View.GONE);
+        view.findViewById(R.id.btnConfirm).setVisibility(View.GONE);
+
+        if (isCheckIn) setBadge(view, "ENTRADA REGISTRADA", "#E6F2ED", "#006341");
+        else setBadge(view, "SALIDA REGISTRADA", "#FBF3DF", "#8A5A00");
+
+        ((TextView) view.findViewById(R.id.tvResultDetail)).setText(time + "  ·  " + type);
+
+        MaterialButton btnClose = view.findViewById(R.id.btnClose);
+        btnClose.setText("Cerrar");
+        btnClose.setOnClickListener(x -> dialog.dismiss());
+
+        MaterialButton btnNext = view.findViewById(R.id.btnScanNext);
+        if (fromScan) {
+            btnNext.setVisibility(View.VISIBLE);
+            btnNext.setOnClickListener(x -> {
+                dialog.dismiss();
+                startScan();
+            });
+        } else {
+            btnNext.setVisibility(View.GONE);
+        }
+    }
+
+    private void setBadge(View view, String text, String bgColor, String textColor) {
+        ((MaterialCardView) view.findViewById(R.id.badgeContainer)).setCardBackgroundColor(Color.parseColor(bgColor));
+        TextView tv = view.findViewById(R.id.tvBadge);
+        tv.setText(text);
+        tv.setTextColor(Color.parseColor(textColor));
     }
 
     private void showResult(Visitor v, boolean isCheckIn, String timeText, boolean fromScan) {
@@ -247,9 +381,7 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
         tvName.setText(v.name);
         tvDetail.setText(timeText);
 
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setView(view)
-                .create();
+        AlertDialog dialog = new AlertDialog.Builder(requireContext()).setView(view).create();
 
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
@@ -266,10 +398,7 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
     }
 
     private void showMessage(String title, String msg, boolean offerRescan) {
-        AlertDialog.Builder b = new AlertDialog.Builder(requireContext())
-                .setTitle(title)
-                .setMessage(msg)
-                .setNeutralButton("Cerrar", null);
+        AlertDialog.Builder b = new AlertDialog.Builder(requireContext()).setTitle(title).setMessage(msg).setNeutralButton("Cerrar", null);
         if (offerRescan) b.setPositiveButton("Escanear de nuevo", (d, w) -> startScan());
         b.show();
     }
@@ -293,17 +422,15 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
         box.addView(bFrom);
         box.addView(bTo);
 
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Exportar asistencias")
-                .setView(box)
-                .setPositiveButton("Exportar", (d, w) -> exportRange(range[0], range[1]))
-                .setNegativeButton("Cancelar", null)
-                .show();
+        new AlertDialog.Builder(requireContext()).setTitle("Exportar asistencias").setView(box).setPositiveButton("Exportar", (d, w) -> exportRange(range[0], range[1])).setNegativeButton("Cancelar", null).show();
     }
 
     private void pickRangeDate(String[] range, int idx, Button btn, String prefix) {
         Calendar cal = Calendar.getInstance();
-        try { cal.setTime(dateFmt.parse(range[idx])); } catch (Exception ignored) {}
+        try {
+            cal.setTime(dateFmt.parse(range[idx]));
+        } catch (Exception ignored) {
+        }
         new DatePickerDialog(requireContext(), (view, y, m, d) -> {
             range[idx] = String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d);
             btn.setText(prefix + range[idx]);
@@ -333,10 +460,7 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
 
             List<File> archivos = new ArrayList<>();
             for (Map.Entry<String, List<String[]>> e : porDia.entrySet()) {
-                archivos.add(BitacoraWordExporter.write(
-                        requireContext(),
-                        BitacoraWordExporter.fromCsvRows(e.getValue()),
-                        e.getKey()));
+                archivos.add(BitacoraWordExporter.write(requireContext(), BitacoraWordExporter.fromCsvRows(e.getValue()), e.getKey()));
             }
             BitacoraWordExporter.shareAll(requireContext(), archivos);
         } catch (Exception e) {

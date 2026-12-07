@@ -9,7 +9,7 @@ import com.app.attendencerecord.util.PasswordUtil;
 public class DbHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "asistencias.db";
-    private static final int DB_VERSION = 5;
+    private static final int DB_VERSION = 6;
     private static DbHelper instance;
 
     public static synchronized DbHelper get(Context ctx) {
@@ -62,11 +62,15 @@ public class DbHelper extends SQLiteOpenHelper {
                 "visitor_id INTEGER NOT NULL," +
                 "user_id INTEGER NOT NULL," +
                 "checkout_user_id INTEGER," +
+                "visitor_type_id INTEGER," +
+                "reason TEXT," +
+                "notes TEXT," +
                 "check_in TEXT NOT NULL," +
                 "check_out TEXT," +
                 "FOREIGN KEY (visitor_id) REFERENCES visitors(id)," +
                 "FOREIGN KEY (user_id) REFERENCES users(id)," +
-                "FOREIGN KEY (checkout_user_id) REFERENCES users(id))");
+                "FOREIGN KEY (checkout_user_id) REFERENCES users(id)," +
+                "FOREIGN KEY (visitor_type_id) REFERENCES visitor_types(id))");
 
         db.execSQL("CREATE INDEX idx_attendance_check_in ON attendances(check_in)");
         db.execSQL("CREATE INDEX idx_attendance_open ON attendances(visitor_id, check_out)");
@@ -127,6 +131,15 @@ public class DbHelper extends SQLiteOpenHelper {
                     "UPDATE users SET updated_at = datetime('now','localtime') WHERE id = NEW.id; END");
 
             seedInitialData(db);
+        }
+        if (oldV < 6) {
+            db.execSQL("ALTER TABLE attendances ADD COLUMN visitor_type_id INTEGER " +
+                    "REFERENCES visitor_types(id)");
+            db.execSQL("ALTER TABLE attendances ADD COLUMN reason TEXT");
+            db.execSQL("ALTER TABLE attendances ADD COLUMN notes TEXT");
+            // Las asistencias anteriores toman el tipo actual de su visitante
+            db.execSQL("UPDATE attendances SET visitor_type_id = " +
+                    "(SELECT v.visitor_type_id FROM visitors v WHERE v.id = attendances.visitor_id)");
         }
     }
 

@@ -11,115 +11,200 @@
     app:strokeColor="#E2E8E5"
     app:strokeWidth="1dp">
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:padding="24dp">
+        android:layout_height="wrap_content">
 
-        <!-- Badge de estado (Entrada / Salida) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/badgeContainer"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="#E6F2ED"
-            app:cardCornerRadius="99mm"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp">
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:padding="24dp">
 
-            <TextView
-                android:id="@+id/tvBadge"
+            <!-- Badge de estado (Entrada / Salida) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/badgeContainer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
-                android:text="ENTRADA REGISTRADA"
-                android:textColor="#006341"
-                android:textSize="11sp"
+                app:cardBackgroundColor="#E6F2ED"
+                app:cardCornerRadius="99mm"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <TextView
+                    android:id="@+id/tvBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:paddingTop="5dp"
+                    android:paddingBottom="5dp"
+                    android:text="ENTRADA REGISTRADA"
+                    android:textColor="#006341"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.06"/>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Foto circular del visitante -->
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivResultPhoto"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:layout_marginTop="18dp"
+                android:background="#F2F6F4"
+                android:scaleType="centerCrop"
+                android:src="@android:drawable/ic_menu_myplaces"
+                android:contentDescription="Fotografía del visitante"
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
+                app:strokeColor="#DCE5DF"
+                app:strokeWidth="2dp"/>
+
+            <!-- Nombre del visitante -->
+            <TextView
+                android:id="@+id/tvVisitorName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:text="Nombre del visitante"
+                android:textColor="#17364D"
+                android:textSize="18sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.06"/>
+                android:maxLines="2"
+                android:ellipsize="end"/>
 
-        </com.google.android.material.card.MaterialCardView>
+            <!-- Hora / detalle del registro -->
+            <TextView
+                android:id="@+id/tvResultDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="08:30 AM"
+                android:textColor="#788780"
+                android:textSize="14sp"/>
 
-        <!-- Foto circular del visitante -->
-        <com.google.android.material.imageview.ShapeableImageView
-            android:id="@+id/ivResultPhoto"
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            android:layout_marginTop="18dp"
-            android:background="#F2F6F4"
-            android:scaleType="centerCrop"
-            android:src="@android:drawable/ic_menu_myplaces"
-            android:contentDescription="Fotografía del visitante"
-            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
-            app:strokeColor="#DCE5DF"
-            app:strokeWidth="2dp"/>
+            <View
+                android:layout_width="36dp"
+                android:layout_height="3dp"
+                android:layout_marginTop="18dp"
+                android:background="#D99A16"/>
 
-        <!-- Nombre del visitante -->
-        <TextView
-            android:id="@+id/tvVisitorName"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:text="Nombre del visitante"
-            android:textColor="#17364D"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:maxLines="2"
-            android:ellipsize="end"/>
+            <!-- ===== Formulario de entrada (solo al registrar la entrada) ===== -->
+            <LinearLayout
+                android:id="@+id/layoutForm"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="16dp"
+                android:visibility="gone">
 
-        <!-- Hora / detalle del registro -->
-        <TextView
-            android:id="@+id/tvResultDetail"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="center"
-            android:text="08:30 AM"
-            android:textColor="#788780"
-            android:textSize="14sp"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Tipo de visitante"
+                    android:textColor="#788780"
+                    android:textSize="12sp"/>
 
-        <View
-            android:layout_width="36dp"
-            android:layout_height="3dp"
-            android:layout_marginTop="18dp"
-            android:background="#D99A16"/>
+                <TextView
+                    android:id="@+id/tvVisitorType"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="General"
+                    android:textColor="#17364D"
+                    android:textSize="15sp"
+                    android:textStyle="bold"/>
 
-        <!-- Botón principal (Escanear otro) -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnScanNext"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="20dp"
-            android:text="Escanear otro"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:backgroundTint="#006341"
-            app:cornerRadius="99mm"
-            app:elevation="0dp"/>
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilMotivo"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:hint="Motivo de la visita *"
+                    app:boxStrokeColor="#006341"
+                    app:hintTextColor="#006341">
 
-        <!-- Botón secundario (Cerrar) -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnClose"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="6dp"
-            android:text="Cerrar"
-            android:textAllCaps="false"
-            android:textColor="#17364D"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:cornerRadius="99mm"
-            app:strokeColor="#006341"
-            app:strokeWidth="1.5dp"/>
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etMotivo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapSentences|textMultiLine"
+                        android:maxLength="200"
+                        android:maxLines="3"/>
+                </com.google.android.material.textfield.TextInputLayout>
 
-    </LinearLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilObs"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="Observaciones (opcional)"
+                    app:boxStrokeColor="#006341"
+                    app:hintTextColor="#006341">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etObs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapSentences|textMultiLine"
+                        android:maxLength="300"
+                        android:maxLines="4"/>
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <!-- Botón de confirmar entrada (solo con el formulario) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnConfirm"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="20dp"
+                android:text="Registrar entrada"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:backgroundTint="#006341"
+                app:cornerRadius="99mm"
+                app:elevation="0dp"/>
+
+            <!-- Botón principal (Escanear otro) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnScanNext"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="20dp"
+                android:text="Escanear otro"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="#006341"
+                app:cornerRadius="99mm"
+                app:elevation="0dp"/>
+
+            <!-- Botón secundario (Cerrar / Cancelar) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnClose"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="6dp"
+                android:text="Cerrar"
+                android:textAllCaps="false"
+                android:textColor="#17364D"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="99mm"
+                app:strokeColor="#006341"
+                app:strokeWidth="1.5dp"/>
+
+        </LinearLayout>
+    </ScrollView>
 
 </com.google.android.material.card.MaterialCardView>

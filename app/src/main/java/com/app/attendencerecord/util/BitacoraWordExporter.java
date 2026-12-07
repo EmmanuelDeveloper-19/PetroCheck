@@ -48,9 +48,12 @@ public class BitacoraWordExporter {
     // 4 = Hora llegada, 5 = Hora salida, 6 = Ingeniero, 7 = Observaciones)
     private static final int COL_NUM = 0;
     private static final int COL_VISITANTE = 1;
+    private static final int COL_TIPO = 2;
+    private static final int COL_MOTIVO = 3;
     private static final int COL_LLEGADA = 4;
     private static final int COL_SALIDA = 5;
     private static final int COL_INGENIERO = 6;
+    private static final int COL_OBSERVACIONES = 7;
 
     /** Marcadores del encabezado de la plantilla (se reemplaza el párrafo completo). */
     private static final String PH_FECHA = "FECHA";
@@ -98,25 +101,34 @@ public class BitacoraWordExporter {
     /** Un renglón de la bitácora. Todo es texto; null o "" deja la celda vacía. */
     public static class Registro {
         public final String visitante;
+        public final String tipo;
+        public final String motivo;
         public final String horaLlegada;
         public final String horaSalida;
         public final String ingeniero;
+        public final String observaciones;
 
-        public Registro(String visitante, String horaLlegada, String horaSalida, String ingeniero) {
+        public Registro(String visitante, String tipo, String motivo,
+                        String horaLlegada, String horaSalida,
+                        String ingeniero, String observaciones) {
             this.visitante = visitante;
+            this.tipo = tipo;
+            this.motivo = motivo;
             this.horaLlegada = horaLlegada;
             this.horaSalida = horaSalida;
             this.ingeniero = ingeniero;
+            this.observaciones = observaciones;
         }
     }
 
     /**
-     * Convierte una fila con el mismo formato que usa CsvExporter:
-     * [0]Fecha [1]Visitante [2]Teléfono [3]Hora entrada [4]Hora salida
-     * [5]Duración [6]Registró entrada [7]Registró salida
+     * Convierte una fila de AttendanceDao.listForExport(...):
+     * [0]Fecha [1]Visitante [2]Teléfono [3]Tipo de visitante [4]Motivo
+     * [5]Hora entrada [6]Hora salida [7]Duración [8]Ingeniero a cargo
+     * [9]Observaciones [10]Registró salida
      */
     public static Registro fromCsvRow(String[] r) {
-        return new Registro(r[1], r[3], r[4], r[6]);
+        return new Registro(r[1], r[3], r[4], r[5], r[6], r[8], r[9]);
     }
 
     public static List<Registro> fromCsvRows(List<String[]> rows) {
@@ -269,12 +281,15 @@ public class BitacoraWordExporter {
             sb.append(row, last, m.start());
             String cell = m.group();
             switch (col) {
-                case COL_NUM:       cell = setText(cell, String.valueOf(numero)); break;
-                case COL_VISITANTE: if (r != null) cell = setText(cell, r.visitante); break;
-                case COL_LLEGADA:   if (r != null) cell = setText(cell, formatTime12h(r.horaLlegada)); break;
-                case COL_SALIDA:    if (r != null) cell = setText(cell, formatTime12h(r.horaSalida)); break;
-                case COL_INGENIERO: if (r != null) cell = setText(cell, r.ingeniero); break;
-                default: // Tipo, Motivo, Observaciones: se quedan vacías por ahora
+                case COL_NUM:           cell = setText(cell, String.valueOf(numero)); break;
+                case COL_VISITANTE:     if (r != null) cell = setText(cell, r.visitante); break;
+                case COL_TIPO:          if (r != null) cell = setText(cell, r.tipo); break;
+                case COL_MOTIVO:        if (r != null) cell = setText(cell, r.motivo); break;
+                case COL_LLEGADA:       if (r != null) cell = setText(cell, formatTime12h(r.horaLlegada)); break;
+                case COL_SALIDA:        if (r != null) cell = setText(cell, formatTime12h(r.horaSalida)); break;
+                case COL_INGENIERO:     if (r != null) cell = setText(cell, r.ingeniero); break;
+                case COL_OBSERVACIONES: if (r != null) cell = setText(cell, r.observaciones); break;
+                default: break;
             }
             sb.append(cell);
             last = m.end();
@@ -318,6 +333,7 @@ public class BitacoraWordExporter {
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         ctx.startActivity(Intent.createChooser(i, "Exportar bitácora"));
     }
+
     /** Comparte uno o varios .docx en una sola acción. */
     public static void shareAll(Context ctx, List<File> files) {
         if (files.size() == 1) { share(ctx, files.get(0)); return; }
@@ -332,6 +348,4 @@ public class BitacoraWordExporter {
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         ctx.startActivity(Intent.createChooser(i, "Exportar bitácora"));
     }
-
-
 }
