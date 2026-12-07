@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_home" android:title="Inicio" android:icon="@drawable/ic_home"/>
+    <item android:id="@+id/nav_visitors" android:title="Visitantes" android:icon="@drawable/ic_people"/>
+    <item android:id="@+id/nav_attendances" android:title="Asistencias" android:icon="@drawable/ic_check"/>
+    <item android:id="@+id/nav_types" android:title="Roles" android:icon="@drawable/ic_group"/>
+</menu>

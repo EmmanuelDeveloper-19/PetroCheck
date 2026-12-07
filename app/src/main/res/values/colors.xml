@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Colores institucionales -->
+    <color name="primary">#006341</color>
+    <color name="primary_dark">#004B32</color>
+    <color name="secondary">#17364D</color>
+
+    <!-- Superficies -->
+    <color name="background">#E9EFEC</color>
+    <color name="surface">#FFFFFF</color>
+
+    <!-- Estados -->
+    <color name="warning">#D99A16</color>
+    <color name="error">#B83232</color>
+
+    <!-- Textos -->
+    <color name="text_primary">#17364D</color>
+    <color name="text_secondary">#788780</color>
+
+</resources>
