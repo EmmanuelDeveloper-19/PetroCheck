@@ -1,10 +1,13 @@
 package com.app.attendencerecord.ui;
 
+import android.Manifest;
 import android.app.DatePickerDialog;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,9 +21,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -63,6 +68,7 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
     private String selectedDate = dateFmt.format(new Date());
 
     private ActivityResultLauncher<ScanOptions> scanLauncher;
+    private ActivityResultLauncher<String> wifiPermissionLauncher;
 
     @Override
     public void onCreate(@Nullable Bundle b) {
@@ -70,6 +76,16 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
         scanLauncher = registerForActivityResult(new ScanContract(), result -> {
             if (result.getContents() != null) handleScanned(result.getContents());
         });
+
+        wifiPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(), granted -> {
+                    if (!granted) {
+                        Toast.makeText(requireContext(),
+                                "Sin permiso no se puede crear la zona Wi-Fi automática; se usará la red que ya tengas activa",
+                                Toast.LENGTH_LONG).show();
+                    }
+                    new ShareReportDialog(requireActivity(), attendanceDao, granted).show();
+                });
     }
 
     @Nullable
@@ -92,6 +108,7 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
         v.findViewById(R.id.btnScan).setOnClickListener(x -> startScan());
         v.findViewById(R.id.btnManual).setOnClickListener(x -> showManualDialog());
         v.findViewById(R.id.btnExport).setOnClickListener(x -> showExportDialog());
+        v.findViewById(R.id.btnShareReport).setOnClickListener(x -> startShareReport());
         btnDate.setOnClickListener(x -> pickDate());
 
         return v;
@@ -178,25 +195,60 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
         });
     }
 
+
     private void searchManual(String text) {
+
+        // Buscar primero por token QR
         Visitor byToken = visitorDao.getByToken(text);
+
         if (byToken != null) {
+
+            // Validar que el visitante esté activo
+            if (!"active".equalsIgnoreCase(byToken.status)) {
+                Toast.makeText(
+                        requireContext(),
+                        "El visitante se encuentra inactivo",
+                        Toast.LENGTH_LONG
+                ).show();
+                return;
+            }
+
             register(byToken, false);
             return;
         }
 
-        List<Visitor> found = visitorDao.search(text, "active");
+        // Buscar por nombre, teléfono, correo o tipo de visitante
+        // El tercer parámetro null indica que no se filtra por tipo
+        List<Visitor> found = visitorDao.search(text, "active", null);
+
         if (found.isEmpty()) {
-            Toast.makeText(requireContext(), "No se encontró ningún visitante activo", Toast.LENGTH_LONG).show();
+            Toast.makeText(
+                    requireContext(),
+                    "No se encontró ningún visitante activo",
+                    Toast.LENGTH_LONG
+            ).show();
             return;
         }
 
         String[] labels = new String[found.size()];
+
         for (int i = 0; i < found.size(); i++) {
+
             Visitor v = found.get(i);
-            labels[i] = v.name + (v.phone != null && !v.phone.isEmpty() ? "  ·  " + v.phone : "");
+
+            labels[i] = v.name +
+                    (v.phone != null && !v.phone.isEmpty()
+                            ? "  ·  " + v.phone
+                            : "");
         }
-        new AlertDialog.Builder(requireContext()).setTitle("Selecciona al visitante").setItems(labels, (d, which) -> register(found.get(which), false)).setNegativeButton("Cancelar", null).show();
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Selecciona al visitante")
+                .setItems(labels, (dialog, which) -> {
+                    register(found.get(which), false);
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
 
@@ -465,6 +517,22 @@ public class AttendancesFragment extends Fragment implements AttendanceAdapter.L
             BitacoraWordExporter.shareAll(requireContext(), archivos);
         } catch (Exception e) {
             Toast.makeText(requireContext(), "Error al exportar: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static String wifiPermission() {
+        return Build.VERSION.SDK_INT >= 33
+                ? "android.permission.NEARBY_WIFI_DEVICES"
+                : Manifest.permission.ACCESS_FINE_LOCATION;
+    }
+    private void startShareReport() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            new ShareReportDialog(requireActivity(), attendanceDao, false).show();
+        } else if (ContextCompat.checkSelfPermission(requireContext(), wifiPermission())
+                == PackageManager.PERMISSION_GRANTED) {
+            new ShareReportDialog(requireActivity(), attendanceDao, true).show();
+        } else {
+            wifiPermissionLauncher.launch(wifiPermission());
         }
     }
 }

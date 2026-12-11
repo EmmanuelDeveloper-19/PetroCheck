@@ -23,8 +23,7 @@ public class VisitorDao {
 
     public VisitorDao(Context ctx) { helper = DbHelper.get(ctx); }
 
-    /** status: null = todos, "active" o "inactive" */
-    public List<Visitor> search(String query, String status) {
+    public List<Visitor> search(String query, String status, Long typeId) {
         StringBuilder sql = new StringBuilder(SELECT + "WHERE 1=1");
         List<String> args = new ArrayList<>();
 
@@ -33,9 +32,15 @@ public class VisitorDao {
             sql.append(" AND (v.name LIKE ? OR v.phone LIKE ? OR v.email LIKE ? OR t.name LIKE ?)");
             args.add(like); args.add(like); args.add(like); args.add(like);
         }
+
         if (status != null) {
             sql.append(" AND v.status = ?");
             args.add(status);
+        }
+
+        if(typeId != null){
+            sql.append(" AND v.visitor_type_id = ?");
+            args.add(String.valueOf(typeId));
         }
         sql.append(" ORDER BY v.name COLLATE NOCASE");
 

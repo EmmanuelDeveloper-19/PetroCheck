@@ -7,6 +7,7 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,9 +18,14 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.app.attendencerecord.R;
 import com.app.attendencerecord.db.VisitorDao;
+import com.app.attendencerecord.db.VisitorTypeDao;
 import com.app.attendencerecord.model.Visitor;
+import com.app.attendencerecord.model.VisitorType;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
+
+import java.util.ArrayList;
 import java.util.List;
 
 public class VisitorsFragment extends Fragment implements VisitorAdapter.Listener {
@@ -29,6 +35,9 @@ public class VisitorsFragment extends Fragment implements VisitorAdapter.Listene
     private TextInputEditText etSearch;
     private ChipGroup chipGroup;
     private TextView tvEmpty;
+    private MaterialAutoCompleteTextView actTypeFilter;
+    private List<VisitorType> types = new ArrayList<>();
+    private Long filterTypeId = null;
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inf, @Nullable ViewGroup c, @Nullable Bundle b) {
@@ -38,6 +47,11 @@ public class VisitorsFragment extends Fragment implements VisitorAdapter.Listene
         etSearch = v.findViewById(R.id.etSearch);
         chipGroup = v.findViewById(R.id.chipGroup);
         tvEmpty = v.findViewById(R.id.tvEmpty);
+        actTypeFilter = v.findViewById(R.id.actTypeFilter);
+        actTypeFilter.setOnItemClickListener((parent, view, pos, id) -> {
+            filterTypeId = pos == 0 ? null : types.get(pos - 1).id;
+            reload();
+        });
 
         adapter = new VisitorAdapter(this);
         RecyclerView rv = v.findViewById(R.id.rv);
@@ -58,7 +72,8 @@ public class VisitorsFragment extends Fragment implements VisitorAdapter.Listene
     @Override
     public void onResume() {
         super.onResume();
-        reload();   // refresca al volver del formulario
+        loadTypeFilter();
+        reload();
     }
 
     private void reload() {
@@ -68,7 +83,7 @@ public class VisitorsFragment extends Fragment implements VisitorAdapter.Listene
         else if (checked == R.id.chipInactive) status = "inactive";
 
         List<Visitor> list = dao.search(
-                etSearch.getText() == null ? "" : etSearch.getText().toString(), status);
+                etSearch.getText() == null ? "" : etSearch.getText().toString(), status, filterTypeId);
         adapter.setItems(list);
         tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
     }
@@ -97,5 +112,26 @@ public class VisitorsFragment extends Fragment implements VisitorAdapter.Listene
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();
+    }
+
+    private void loadTypeFilter() {
+        types = new VisitorTypeDao(requireContext()).list();
+
+        List<String> names = new ArrayList<>();
+        names.add("Todos los tipos");
+        for (VisitorType t : types) names.add(t.name);
+        actTypeFilter.setAdapter(new ArrayAdapter<>(
+                requireContext(), android.R.layout.simple_list_item_1, names));
+
+        // Conserva la selección; si ese tipo ya no existe, vuelve a "Todos"
+        String label = "Todos los tipos";
+        if (filterTypeId != null) {
+            boolean found = false;
+            for (VisitorType t : types) {
+                if (t.id == filterTypeId.longValue()) { label = t.name; found = true; break; }
+            }
+            if (!found) filterTypeId = null;
+        }
+        actTypeFilter.setText(label, false);   // false = no filtrar la lista al poner el texto
     }
 }

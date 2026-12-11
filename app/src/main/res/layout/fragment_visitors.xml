@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -12,8 +11,8 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:paddingTop="24dp">
+        android:paddingTop="24dp"
+        android:paddingEnd="24dp">
 
         <!-- Encabezado -->
         <TextView
@@ -22,7 +21,7 @@
             android:text="Visitantes"
             android:textColor="#17364D"
             android:textSize="26sp"
-            android:textStyle="bold"/>
+            android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
@@ -30,14 +29,14 @@
             android:layout_marginTop="4dp"
             android:text="Consulta y administra los visitantes registrados"
             android:textColor="#788780"
-            android:textSize="14sp"/>
+            android:textSize="14sp" />
 
         <View
             android:layout_width="40dp"
             android:layout_height="4dp"
             android:layout_marginTop="14dp"
             android:layout_marginBottom="20dp"
-            android:background="#D99A16"/>
+            android:background="#D99A16" />
 
         <!-- Búsqueda tipo píldora -->
         <com.google.android.material.textfield.TextInputLayout
@@ -46,29 +45,47 @@
             android:layout_height="wrap_content"
             android:hint="Buscar por nombre, teléfono o correo"
             app:boxBackgroundColor="#F6F8F7"
-            app:boxCornerRadiusTopStart="28dp"
-            app:boxCornerRadiusTopEnd="28dp"
-            app:boxCornerRadiusBottomStart="28dp"
             app:boxCornerRadiusBottomEnd="28dp"
+            app:boxCornerRadiusBottomStart="28dp"
+            app:boxCornerRadiusTopEnd="28dp"
+            app:boxCornerRadiusTopStart="28dp"
             app:boxStrokeColor="#006341"
             app:boxStrokeWidth="0dp"
             app:boxStrokeWidthFocused="1.5dp"
+            app:endIconMode="clear_text"
+            app:endIconTint="#788780"
             app:hintTextColor="#006341"
             app:startIconDrawable="@android:drawable/ic_menu_search"
-            app:startIconTint="#788780"
-            app:endIconMode="clear_text"
-            app:endIconTint="#788780">
+            app:startIconTint="#788780">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etSearch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="text"
-                android:imeOptions="actionSearch"
+                android:singleLine="true"
                 android:textColor="#17364D"
-                android:textSize="14sp"
-                android:singleLine="true"/>
+                android:textSize="14sp" />
 
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            app:boxCornerRadiusBottomEnd="28dp"
+            app:boxCornerRadiusBottomStart="28dp"
+            app:boxCornerRadiusTopEnd="28dp"
+            app:boxCornerRadiusTopStart="28dp"
+            app:boxBackgroundColor="#F6F8F7"
+            android:hint="Tipo de visitante">
+
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/actTypeFilter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Filtros en cápsula -->
@@ -83,23 +100,23 @@
                 android:id="@+id/chipGroup"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                app:singleSelection="true"
+                app:chipSpacingHorizontal="8dp"
                 app:selectionRequired="true"
-                app:chipSpacingHorizontal="8dp">
+                app:singleSelection="true">
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipAll"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Todos"
                     android:checked="true"
+                    android:text="Todos"
                     android:textColor="#17364D"
-                    app:chipCornerRadius="99mm"
+                    app:checkedIconVisible="false"
                     app:chipBackgroundColor="#F6F8F7"
+                    app:chipCornerRadius="99mm"
                     app:chipStrokeColor="#E2E8E5"
-                    app:chipStrokeWidth="1dp"
-                    app:checkedIconVisible="false"/>
+                    app:chipStrokeWidth="1dp" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipActive"
@@ -108,11 +125,11 @@
                     android:layout_height="wrap_content"
                     android:text="Activos"
                     android:textColor="#17364D"
-                    app:chipCornerRadius="99mm"
+                    app:checkedIconVisible="false"
                     app:chipBackgroundColor="#F6F8F7"
+                    app:chipCornerRadius="99mm"
                     app:chipStrokeColor="#E2E8E5"
-                    app:chipStrokeWidth="1dp"
-                    app:checkedIconVisible="false"/>
+                    app:chipStrokeWidth="1dp" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipInactive"
@@ -121,11 +138,12 @@
                     android:layout_height="wrap_content"
                     android:text="Inactivos"
                     android:textColor="#17364D"
-                    app:chipCornerRadius="99mm"
+                    app:checkedIconVisible="false"
                     app:chipBackgroundColor="#F6F8F7"
+                    app:chipCornerRadius="99mm"
                     app:chipStrokeColor="#E2E8E5"
-                    app:chipStrokeWidth="1dp"
-                    app:checkedIconVisible="false"/>
+                    app:chipStrokeWidth="1dp" />
+
 
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
@@ -140,7 +158,7 @@
             android:text="No se encontraron visitantes"
             android:textColor="#788780"
             android:textSize="14sp"
-            android:visibility="gone"/>
+            android:visibility="gone" />
 
         <!-- Lista -->
         <androidx.recyclerview.widget.RecyclerView
@@ -150,7 +168,7 @@
             android:layout_weight="1"
             android:clipToPadding="false"
             android:paddingTop="8dp"
-            android:paddingBottom="96dp"/>
+            android:paddingBottom="96dp" />
 
     </LinearLayout>
 
@@ -163,8 +181,8 @@
         android:layout_margin="24dp"
         android:contentDescription="Agregar visitante"
         android:src="@android:drawable/ic_input_add"
-        app:tint="#FFFFFF"
         app:backgroundTint="#006341"
-        app:elevation="2dp"/>
+        app:elevation="2dp"
+        app:tint="#FFFFFF" />
 
 </FrameLayout>
